@@ -19,4 +19,4 @@ endchoice
 
 config BR2_SBE_ODYSSEY_VERSION
     string
-    default "218a5d4e71ef8f1d25a9c83b36f4ce5bd50cb609" if BR2_SBE_ODYSSEY_LATEST_VERSION
+    default "481f61b6fc85f9a72d27cc54cdaa7d38175420f9" if BR2_SBE_ODYSSEY_LATEST_VERSION
