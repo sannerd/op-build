@@ -3,7 +3,7 @@
 # openpower_pnor_p11
 #
 ################################################################################
-OPENPOWER_PNOR_P11_VERSION ?= b484fce48360da6300f43e4b2246e00618985361
+OPENPOWER_PNOR_P11_VERSION ?= e77d5ab0ee92e6945536a619ad264e3397022473
 
 #Public
 #OPENPOWER_PNOR_P11_SITE ?= $(call github,open-power,pnor,$(OPENPOWER_PNOR_P11_VERSION))
