@@ -1,0 +1,259 @@
+From a12170776d70fbd2be34a30ac8150b5a48426c13 Mon Sep 17 00:00:00 2001
+From: Dean Sanner <dsanner@us.ibm.com>
+Date: Sun, 1 Mar 2026 16:39:39 -0600
+Subject: [PATCH v1] Add FSP PNOR layout file
+
+Needed to support Denali/McKinley PNOR in op-build
+---
+ p11Layouts/pnorLayoutFSP.xml | 239 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 239 insertions(+)
+ create mode 100644 p11Layouts/pnorLayoutFSP.xml
+
+diff --git a/p11Layouts/pnorLayoutFSP.xml b/p11Layouts/pnorLayoutFSP.xml
+new file mode 100644
+index 0000000..02c477b
+--- /dev/null
++++ b/p11Layouts/pnorLayoutFSP.xml
+@@ -0,0 +1,239 @@
++<!-- IBM_PROLOG_BEGIN_TAG                                                   -->
++<!-- This is an automatically generated prolog.                             -->
++<!--                                                                        -->
++<!-- $Source: src/build/buildpnor/pnorLayoutFSP.xml $                       -->
++<!--                                                                        -->
++<!-- OpenPOWER HostBoot Project                                             -->
++<!--                                                                        -->
++<!-- Contributors Listed Below - COPYRIGHT 2016,2025                        -->
++<!-- [+] International Business Machines Corp.                              -->
++<!--                                                                        -->
++<!--                                                                        -->
++<!-- Licensed under the Apache License, Version 2.0 (the "License");        -->
++<!-- you may not use this file except in compliance with the License.       -->
++<!-- You may obtain a copy of the License at                                -->
++<!--                                                                        -->
++<!--     http://www.apache.org/licenses/LICENSE-2.0                         -->
++<!--                                                                        -->
++<!-- Unless required by applicable law or agreed to in writing, software    -->
++<!-- distributed under the License is distributed on an "AS IS" BASIS,      -->
++<!-- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        -->
++<!-- implied. See the License for the specific language governing           -->
++<!-- permissions and limitations under the License.                         -->
++<!--                                                                        -->
++<!-- IBM_PROLOG_END_TAG                                                     -->
++<!--
++Layout Description - Used when building an FSP driver
++<metadata> Element -> Contains high-level information about the PNOR layout.
++    <chipSize>     -> Size of the chip that the pnor image will reside on
++    <imageSize>    -> Size of PNOR image in bytes.
++    <blockSize>    -> size of erase blocks in bytes.
++    <tocSize>      -> size of each partition table
++    <!- TODO:RTC:123734 - remove side offsets once hwsv implements new layout ->
++    <sideAOffset>  -> Location of Side A Partition Table
++    <sideBOffset>  -> Location of Side B Partition Table
++    <side>         -> Contains information about the side
++        <id>            -> Id of the side (A or B)
++        <arrangement>   -> Tag that specifies the arrangement of the side
++                           (A-B-D or A-D-B)
++                           A-B-D: Primary TOC (A),Backup TOC (B), and Section Information (Data - D)
++                           A-D-B: Primary TOC (A), Section Information (Data - D), Backup TOC (B)
++        <golden/> -> Indicates that the side of the PNOR is golden
++</metadata>
++<section> Element -> Contains information about a PNOR Partition
++    <description>   -> Text description of the partition.
++                       Does not have to be machine readable.
++    <eyeCatch>      -> Name of the Partition
++    <physicalOffset>-> Offset of the Partition in PNOR
++                       in bytes.
++    <physicalSize>  -> Size of the Partition in bytes.
++    <side>          -> Side that this section is associated with.
++                       could be (A, B, or sideless)
++                       A - Section is associated with side A
++                       B - Section is associated with side B
++                       sideless - Indicates partition will be in both TOCs but
++                                  only one copy of the partition should be created
++    <testonly/>     -> Indicates partition is used for internal testing only.
++                       Partition should be skipped in production environments.
++    <ecc/>          -> Indicates Partition should be ECC protected
++    <sha512Version/>-> Indicates Partition uses SHA512 for version information.
++    <sha512perEC/>  -> Indicates SHA512 is used to indicate version for each
++                       EC-specific image within the Partition.
++    <preserved/>    -> Indicates Partition is preserved across code updates.
++</section>
++-->
++
++<pnor>
++    <metadata>
++        <imageSize>0x4000000</imageSize>
++        <chipSize>0x4000000</chipSize>
++        <blockSize>0x1000</blockSize>
++        <tocSize>0x8000</tocSize>
++        <!--TODO: RTC 123734 - remove side offsets once hwsv implements new
++        layout-->
++        <sideAOffset>0x3FF7000</sideAOffset>
++        <sideBOffset>0x0</sideBOffset>
++        <arrangement>A-D-B</arrangement>
++        <side>
++            <id>B</id>
++        </side>
++    </metadata>
++    <section>
++        <description>Hostboot Error Logs (144K)</description>
++        <eyeCatch>HBEL</eyeCatch>
++        <physicalOffset>0x8000</physicalOffset>
++        <physicalRegionSize>0x24000</physicalRegionSize>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>Guard Data (128K)</description>
++        <eyeCatch>GUARD</eyeCatch>
++        <physicalOffset>0x2C000</physicalOffset>
++        <physicalRegionSize>0x20000</physicalRegionSize>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>Eeprom Cache (2056KB)</description>
++        <eyeCatch>EECACHE</eyeCatch>
++        <physicalOffset>0x4C000</physicalOffset>
++        <physicalRegionSize>0x202000</physicalRegionSize>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>Hostboot Base (1MB)</description>
++        <eyeCatch>HBB</eyeCatch>
++        <physicalRegionSize>0x100000</physicalRegionSize>
++        <side>sideless</side>
++        <sha512Version/>
++        <ecc/>
++    </section>
++    <section>
++        <description>Hostboot Data (4MB)</description>
++        <eyeCatch>HBD</eyeCatch>
++        <physicalRegionSize>0x400000</physicalRegionSize>
++        <sha512Version/>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>Hostboot Extended image (14.22MB w/o ECC)</description>
++        <eyeCatch>HBI</eyeCatch>
++        <physicalRegionSize>0x1000000</physicalRegionSize>
++        <sha512Version/>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>SBE-IPL (Staging Area) (752K)</description>
++        <eyeCatch>SBE</eyeCatch>
++        <physicalRegionSize>0xBC000</physicalRegionSize>
++        <sha512perEC/>
++        <sha512Version/>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>HCODE Ref Image (1.125MB)</description>
++        <eyeCatch>HCODE</eyeCatch>
++        <physicalRegionSize>0x120000</physicalRegionSize>
++        <sha512Version/>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>HCODE_LID Ref Image (1.125MB)</description>
++        <eyeCatch>HCODE_LID</eyeCatch>
++        <physicalRegionSize>0x120000</physicalRegionSize>
++        <sha512Version/>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>Hostboot Runtime Services for PHYP/OPAL (7MB+ECC)</description>
++        <eyeCatch>HBRT</eyeCatch>
++        <!-- Hard limit of content is 7MB for the lid -->
++        <physicalRegionSize>0x7E0000</physicalRegionSize>
++        <sha512Version/>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <!-- @HBBL_SIZE_SYNC -->
++        <description>Hostboot Bootloader (152KiB)</description>
++        <eyeCatch>HBBL</eyeCatch>
++        <!-- Logical content of HBBL is -->
++        <!-- V1 Secureboot Header of size 4KiB -->
++        <!-- + HBBL binary (including securerom) with a Max size is 112KiB -->
++        <!-- + V3 Secureboot header of size 15KiB -->
++        <!-- Physical Size is Logical content + ECC overhead, then -->
++        <!-- rounded up to nearest page (4KiB) boundary, so 152KiB -->
++        <physicalRegionSize>0x26000</physicalRegionSize>
++        <side>sideless</side>
++        <sha512Version/>
++        <ecc/>
++    </section>
++    <section>
++        <description>Ref Image Ring Overrides (20K)</description>
++        <eyeCatch>RINGOVD</eyeCatch>
++        <physicalRegionSize>0x5000</physicalRegionSize>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>SecureBoot Key Transition Partition (44K)</description>
++        <eyeCatch>SBKT</eyeCatch>
++        <physicalRegionSize>0xB000</physicalRegionSize>
++        <sha512Version/>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>OCC Lid (1.125M)</description>
++        <eyeCatch>OCC</eyeCatch>
++        <physicalRegionSize>0x120000</physicalRegionSize>
++        <sha512Version/>
++        <side>sideless</side>
++        <ecc/>
++    </section>
++    <section>
++        <description>VFRT data for WOF (12MB)</description>
++        <!-- We need 266KB per module sort, going to support
++             40 tables by default, plus ECC  -->
++        <eyeCatch>WOFDATA</eyeCatch>
++        <physicalRegionSize>0xC00000</physicalRegionSize>
++        <side>sideless</side>
++        <sha512Version/>
++        <ecc/>
++    </section>
++    <section>
++       <description>Secure Boot (144K)</description>
++        <eyeCatch>SECBOOT</eyeCatch>
++        <physicalRegionSize>0x24000</physicalRegionSize>
++        <side>sideless</side>
++        <ecc/>
++        <preserved/>
++    </section>
++    <section>
++        <description>Open CAPI Memory Buffer (OCMB) Firmware (4 MB)</description>
++        <eyeCatch>OCMBFW</eyeCatch>
++        <physicalRegionSize>0x400000</physicalRegionSize>
++        <side>sideless</side>
++        <sha512Version/>
++        <readOnly/>
++        <ecc/>
++    </section>
++    <section>
++        <description>HB_HLL (24K)</description>
++        <!-- @HB_HLL_SIZE need to keep in sync with make_hb_hll.pl script -->
++        <!-- Purposely skipping <sha512Version/> as this section will just
++             be a V3 Header + less than 4KB of data (+ECC) -->
++        <eyeCatch>HB_HLL</eyeCatch>
++        <physicalRegionSize>0x6000</physicalRegionSize>
++        <side>sideless</side>
++        <readOnly/>
++        <ecc/>
++    </section>
++</pnor>
+-- 
+2.43.7
+

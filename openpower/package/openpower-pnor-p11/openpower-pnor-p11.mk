@@ -183,15 +183,6 @@ define OPENPOWER_PNOR_P11_UPDATE_IMAGE
                 -devtree_binary_filename $(PNOR_SCRATCH_DIR)/DEVTREE.bin \
                 -pspd_binary_filename $(PNOR_SCRATCH_DIR)/PSPD.bin && \
             $(INSTALL) $(STAGING_DIR)/pnor.$(XML_VAR)/$(XML_VAR).pnor $(BINARIES_DIR) && \
-            PATH=$(HOST_DIR)/usr/bin:$(PATH) $(HOST_DIR)/usr/bin/generate-tar -i squashfs \
-                -m $(XML_VAR) \
-                -f $(STAGING_DIR)/pnor.$(XML_VAR)/$(XML_VAR).pnor.squashfs.tar \
-                $(STAGING_DIR)/pnor.$(XML_VAR)/$(XML_VAR).pnor -s && \
-            $(INSTALL) $(STAGING_DIR)/pnor.$(XML_VAR)/$(XML_VAR).pnor.squashfs.tar $(BINARIES_DIR) && \
-            cd $(STAGING_DIR)/pnor.$(XML_VAR) && \
-            PATH=$(HOST_DIR)/usr/sbin:$(PATH) $(HOST_DIR)/usr/bin/generate-ubi \
-                $(XML_VAR).pnor.squashfs.tar && \
-            $(INSTALL) $(STAGING_DIR)/pnor.$(XML_VAR)/$(XML_VAR).pnor.ubi.mtd $(BINARIES_DIR) && \
             $(INSTALL) -m 0644 -D $(STAGING_DIR)/hostboot_build_images/hb_tooldata.tar.gz $(PNOR_SCRATCH_DIR)/HBTOOLDATA.ipllid && \
             $(INSTALL) -m 0644 -D $(STAGING_DIR)/hostboot_build_images/hbicore.syms $(PNOR_SCRATCH_DIR)/HBICORE_SYMS.ipllid && \
             $(INSTALL) -m 0644 -D $(STAGING_DIR)/hostboot_build_images/hbotStringFile $(PNOR_SCRATCH_DIR)/HBOTSTRINGFILE.ipllid && \
@@ -254,9 +245,11 @@ define OPENPOWER_PNOR_P11_UPDATE_IMAGE
                 $(BINARIES_DIR)/mmc/SBE.P11
 
         # PAYLOAD
-        test -f "$(BINARIES_DIR)/mmc/PAYLOAD.P11" ||\
-            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/skiboot.lid.xz \
-                $(BINARIES_DIR)/mmc/PAYLOAD.P11
+	if [ -f "$(PNOR_SCRATCH_DIR)/skiboot.lid.xz" ] ; then \
+            test -f "$(BINARIES_DIR)/mmc/PAYLOAD.P11" ||\
+                $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/skiboot.lid.xz \
+                    $(BINARIES_DIR)/mmc/PAYLOAD.P11 ; \
+        fi
 
         # HCODE
         test -f "$(BINARIES_DIR)/mmc/HCODE.P11" ||\
@@ -273,20 +266,26 @@ define OPENPOWER_PNOR_P11_UPDATE_IMAGE
             $(INSTALL) -m 0644 -D $(OCC_STAGING_DIR)/$(BR2_OCC_P11_BIN_FILENAME).ecc \
                 $(BINARIES_DIR)/mmc/OCC.P11
 
-        # BOOTKERNEL
-        test -f "$(BINARIES_DIR)/mmc/BOOTKERNEL.P11" ||\
-            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/$(LINUX_IMAGE_NAME) \
-                $(BINARIES_DIR)/mmc/BOOTKERNEL.P11
+        # BOOTKERNEL (optional)
+        if [ -f "$(PNOR_SCRATCH_DIR)/$(LINUX_IMAGE_NAME)" ] ; then \
+            test -f "$(BINARIES_DIR)/mmc/BOOTKERNEL.P11" || \
+                $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/$(LINUX_IMAGE_NAME) \
+                    $(BINARIES_DIR)/mmc/BOOTKERNEL.P11 ; \
+        fi
 
-        # VERSION
-        test -f "$(BINARIES_DIR)/mmc/VERSION.P11" ||\
-            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/openpower_pnor_version.bin \
-                $(BINARIES_DIR)/mmc/VERSION.P11
+        # VERSION (optional)
+        if [ -f "$(PNOR_SCRATCH_DIR)/openpower_pnor_version.bin" ] ; then \
+            test -f "$(BINARIES_DIR)/mmc/VERSION.P11" || \
+                $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/openpower_pnor_version.bin \
+                    $(BINARIES_DIR)/mmc/VERSION.P11 ; \
+        fi
 
-        # IMA_CATALOG
-        test -f "$(BINARIES_DIR)/mmc/IMA_CATALOG.P11" ||\
-            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/ima_catalog.bin.ecc \
-                $(BINARIES_DIR)/mmc/IMA_CATALOG.P11
+        # IMA_CATALOG (optional)
+        if [ -f "$(PNOR_SCRATCH_DIR)/ima_catalog.bin.ecc" ] ; then \
+            test -f "$(BINARIES_DIR)/mmc/IMA_CATALOG.P11" || \
+                $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/ima_catalog.bin.ecc \
+                    $(BINARIES_DIR)/mmc/IMA_CATALOG.P11 ; \
+        fi
 
         # SBKT (special content)
         test -f "$(BINARIES_DIR)/mmc/SBKT.P11" ||\
@@ -303,25 +302,33 @@ define OPENPOWER_PNOR_P11_UPDATE_IMAGE
             $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/guard.bin.ecc \
                 $(BINARIES_DIR)/mmc/GUARD.P11
 
-        # HB_VOLATILE (blank)
-        test -f "$(BINARIES_DIR)/mmc/HB_VOLATILE.P11" ||\
-            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/hb_volatile.bin \
-                $(BINARIES_DIR)/mmc/HB_VOLATILE.P11
+        # HB_VOLATILE (blank, optional)
+        if [ -f "$(PNOR_SCRATCH_DIR)/hb_volatile.bin" ] ; then \
+            test -f "$(BINARIES_DIR)/mmc/HB_VOLATILE.P11" || \
+                $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/hb_volatile.bin \
+                    $(BINARIES_DIR)/mmc/HB_VOLATILE.P11 ; \
+        fi
 
-        # NVRAM (blank)
-        test -f "$(BINARIES_DIR)/mmc/NVRAM.P11" ||\
-            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/nvram.bin \
-                $(BINARIES_DIR)/mmc/NVRAM.P11
+        # NVRAM (blank, optional)
+        if [ -f "$(PNOR_SCRATCH_DIR)/nvram.bin" ] ; then \
+            test -f "$(BINARIES_DIR)/mmc/NVRAM.P11" || \
+                $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/nvram.bin \
+                    $(BINARIES_DIR)/mmc/NVRAM.P11 ; \
+        fi
 
-        # ATTR_TMP (blank)
-        test -f "$(BINARIES_DIR)/mmc/ATTR_TMP.P11" ||\
-            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/attr_tmp.bin.ecc \
-                $(BINARIES_DIR)/mmc/ATTR_TMP.P11
+        # ATTR_TMP (blank, optional)
+        if [ -f "$(PNOR_SCRATCH_DIR)/attr_tmp.bin.ecc" ] ; then \
+            test -f "$(BINARIES_DIR)/mmc/ATTR_TMP.P11" || \
+                $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/attr_tmp.bin.ecc \
+                    $(BINARIES_DIR)/mmc/ATTR_TMP.P11 ; \
+        fi
 
-        # ATTR_PERM (blank)
-        test -f "$(BINARIES_DIR)/mmc/ATTR_PERM.P11" ||\
-            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/attr_perm.bin.ecc \
-                $(BINARIES_DIR)/mmc/ATTR_PERM.P11
+        # ATTR_PERM (blank, optional)
+        if [ -f "$(PNOR_SCRATCH_DIR)/attr_perm.bin.ecc" ] ; then \
+            test -f "$(BINARIES_DIR)/mmc/ATTR_PERM.P11" || \
+                $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/attr_perm.bin.ecc \
+                    $(BINARIES_DIR)/mmc/ATTR_PERM.P11 ; \
+        fi
 
         # FIRDATA (blank, optional)
         if [ -f "$(PNOR_SCRATCH_DIR)/firdata.bin.ecc" ] ; then \
@@ -380,8 +387,10 @@ define OPENPOWER_PNOR_P11_UPDATE_IMAGE
         fi
 
         # HDAT
-        $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/hdat.bin.ecc \
-            $(BINARIES_DIR)/mmc/HDAT.$(XML_VAR)
+        if [ -f "$(PNOR_SCRATCH_DIR)/hdat.bin.ecc" ] ; then \
+            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/hdat.bin.ecc \
+                $(BINARIES_DIR)/mmc/HDAT.$(XML_VAR) ; \
+        fi
 
         # OCMBFW (optional)
         if [ -f "$(PNOR_SCRATCH_DIR)/$(BR2_OCMBFW_P11_PROCESSED_FILENAME)" ] ; then \
@@ -391,8 +400,10 @@ define OPENPOWER_PNOR_P11_UPDATE_IMAGE
         fi
 
         # DEVTREE
-        $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/DEVTREE.bin \
-            $(BINARIES_DIR)/mmc/DEVTREE.$(XML_VAR)
+        if [ -f "$(PNOR_SCRATCH_DIR)/DEVTREE.bin" ] ; then \
+            $(INSTALL) -m 0644 -D $(PNOR_SCRATCH_DIR)/DEVTREE.bin \
+                $(BINARIES_DIR)/mmc/DEVTREE.$(XML_VAR) ;\
+        fi
 
         # PSPD.bin SECTION conditionally built by genPnorImages.pl
         if [ -e $(PNOR_SCRATCH_DIR)/PSPD.bin ]; then \

@@ -1,0 +1,204 @@
+From 0d45c6bfb9215d8d9cc428f21bdadd6c3ceb8640 Mon Sep 17 00:00:00 2001
+From: Dean Sanner <dsanner@us.ibm.com>
+Date: Mon, 2 Mar 2026 13:47:21 -0600
+Subject: [PATCH v1] Skip FSP excluded partitions in legacy PNOR creation
+
+---
+ create_pnor_image.pl | 40 ++++++++++++++++-----
+ update_image.pl      | 82 ++++++++++++++++++++++++++++++--------------
+ 2 files changed, 88 insertions(+), 34 deletions(-)
+
+diff --git a/create_pnor_image.pl b/create_pnor_image.pl
+index a6c58d3..47be3a3 100755
+--- a/create_pnor_image.pl
++++ b/create_pnor_image.pl
+@@ -180,12 +180,27 @@ $build_pnor_command .= " --binFile_HBI $scratch_dir/hostboot_extended.header.bin
+ $build_pnor_command .= " --binFile_HBRT $scratch_dir/hostboot_runtime.header.bin.ecc";
+ $build_pnor_command .= " --binFile_HBEL $scratch_dir/hbel.bin.ecc";
+ $build_pnor_command .= " --binFile_GUARD $scratch_dir/guard.bin.ecc";
+-$build_pnor_command .= " --binFile_PAYLOAD $payload";
+-$build_pnor_command .= " --binFile_BOOTKERNEL $bootkernel";
+-$build_pnor_command .= " --binFile_NVRAM $scratch_dir/nvram.bin";
+-$build_pnor_command .= " --binFile_ATTR_TMP $scratch_dir/attr_tmp.bin.ecc";
++if (checkForPnorPartition("PAYLOAD", $parsed_pnor_layout))
++{
++    $build_pnor_command .= " --binFile_PAYLOAD $payload";
++}
++if (checkForPnorPartition("BOOTKERNEL", $parsed_pnor_layout))
++{
++    $build_pnor_command .= " --binFile_BOOTKERNEL $bootkernel";
++}
++if (checkForPnorPartition("NVRAM", $parsed_pnor_layout))
++{
++    $build_pnor_command .= " --binFile_NVRAM $scratch_dir/nvram.bin";
++}
++if (checkForPnorPartition("ATTR_TMP", $parsed_pnor_layout))
++{
++    $build_pnor_command .= " --binFile_ATTR_TMP $scratch_dir/attr_tmp.bin.ecc";
++}
+ $build_pnor_command .= " --binFile_OCC $occ_binary_filename.ecc";
+-$build_pnor_command .= " --binFile_ATTR_PERM $scratch_dir/attr_perm.bin.ecc";
++if (checkForPnorPartition("ATTR_PERM", $parsed_pnor_layout))
++{
++    $build_pnor_command .= " --binFile_ATTR_PERM $scratch_dir/attr_perm.bin.ecc";
++}
+ if (checkForPnorPartition("FIRDATA", $parsed_pnor_layout))
+ {
+     $build_pnor_command .= " --binFile_FIRDATA $scratch_dir/firdata.bin.ecc";
+@@ -195,8 +210,14 @@ if (checkForPnorPartition("CAPP", $parsed_pnor_layout))
+ $build_pnor_command .= " --binFile_CAPP $scratch_dir/cappucode.bin.ecc";
+ }
+ $build_pnor_command .= " --binFile_SECBOOT $scratch_dir/secboot.bin.ecc";
+-$build_pnor_command .= " --binFile_VERSION $scratch_dir/openpower_pnor_version.bin";
+-$build_pnor_command .= " --binFile_IMA_CATALOG $scratch_dir/ima_catalog.bin.ecc";
++if (checkForPnorPartition("VERSION", $parsed_pnor_layout))
++{
++    $build_pnor_command .= " --binFile_VERSION $scratch_dir/openpower_pnor_version.bin";
++}
++if (checkForPnorPartition("IMA_CATALOG", $parsed_pnor_layout))
++{
++    $build_pnor_command .= " --binFile_IMA_CATALOG $scratch_dir/ima_catalog.bin.ecc";
++}
+ 
+ # These are optional sections not tied to a specific processor family type
+ if (checkForPnorPartition("DJVPD", $parsed_pnor_layout))
+@@ -261,7 +282,10 @@ if ($release eq "p8"){
+     $build_pnor_command .= " --binFile_HCODE $scratch_dir/$wink_binary_filename";
+     $build_pnor_command .= " --binFile_HBBL $scratch_dir/hbbl.bin.ecc";
+     $build_pnor_command .= " --binFile_RINGOVD $scratch_dir/ringOvd.bin";
+-    $build_pnor_command .= " --binFile_HB_VOLATILE $scratch_dir/hb_volatile.bin";
++    if (checkForPnorPartition("HB_VOLATILE", $parsed_pnor_layout))
++    {
++        $build_pnor_command .= " --binFile_HB_VOLATILE $scratch_dir/hb_volatile.bin";
++    }
+ }
+ $build_pnor_command .= " --fpartCmd \"fpart\"";
+ $build_pnor_command .= " --fcpCmd \"fcp\"";
+diff --git a/update_image.pl b/update_image.pl
+index 96cac05..0bfedb0 100755
+--- a/update_image.pl
++++ b/update_image.pl
+@@ -373,8 +373,11 @@ sub processConvergedSections {
+     $sections{HBD}{out}         = "$scratch_dir/$targeting_binary_filename";
+     $sections{SBE}{in}          = "$sbePreEcc";
+     $sections{SBE}{out}         = "$scratch_dir/$sbe_binary_filename";
+-    $sections{PAYLOAD}{in}      = "$payload.bin";
+-    $sections{PAYLOAD}{out}     = "$scratch_dir/$payload_filename";
++    if (checkForPnorPartition("PAYLOAD", $parsed_pnor_layout))
++    {
++        $sections{PAYLOAD}{in}      = "$payload.bin";
++        $sections{PAYLOAD}{out}     = "$scratch_dir/$payload_filename";
++    }
+     $sections{HCODE}{in}        = "$hcode_dir/${stop_basename}.bin";
+     $sections{HCODE}{out}       = "$scratch_dir/${stop_basename}.hdr.bin.ecc";
+     $sections{HCODE_LID}{in}    = "$hcode_dir/${stop_basename}.bin";
+@@ -383,12 +386,21 @@ sub processConvergedSections {
+     $sections{HBRT}{out}        = "$scratch_dir/hostboot_runtime.header.bin.ecc";
+     $sections{OCC}{in}          = "$occ_binary_filename";
+     $sections{OCC}{out}         = "$occ_binary_filename.ecc";
+-    $sections{BOOTKERNEL}{in}   = "$binary_dir/$bootkernel_filename";
+-    $sections{BOOTKERNEL}{out}  = "$scratch_dir/$bootkernel_filename";
+-    $sections{VERSION}{in}      = "$openpower_version_filename";
+-    $sections{VERSION}{out}     = "$scratch_dir/openpower_pnor_version.bin";
+-    $sections{IMA_CATALOG}{in}  = "$ima_catalog_binary_filename";
+-    $sections{IMA_CATALOG}{out} = "$scratch_dir/ima_catalog.bin.ecc";
++    if (checkForPnorPartition("BOOTKERNEL", $parsed_pnor_layout))
++    {
++        $sections{BOOTKERNEL}{in}   = "$binary_dir/$bootkernel_filename";
++        $sections{BOOTKERNEL}{out}  = "$scratch_dir/$bootkernel_filename";
++    }
++    if (checkForPnorPartition("VERSION", $parsed_pnor_layout))
++    {
++        $sections{VERSION}{in}      = "$openpower_version_filename";
++        $sections{VERSION}{out}     = "$scratch_dir/openpower_pnor_version.bin";
++    }
++    if (checkForPnorPartition("IMA_CATALOG", $parsed_pnor_layout))
++    {
++        $sections{IMA_CATALOG}{in}  = "$ima_catalog_binary_filename";
++        $sections{IMA_CATALOG}{out} = "$scratch_dir/ima_catalog.bin.ecc";
++    }
+ 
+     # No input file, but special processing to emit optional content
+     $sections{SBKT}{out}        = "$scratch_dir/SBKT.bin";
+@@ -396,10 +408,22 @@ sub processConvergedSections {
+     # Blank partitions
+     $sections{HBEL}{out}        = "$scratch_dir/hbel.bin.ecc";
+     $sections{GUARD}{out}       = "$scratch_dir/guard.bin.ecc";
+-    $sections{HB_VOLATILE}{out} = "$scratch_dir/hb_volatile.bin";
+-    $sections{NVRAM}{out}       = "$scratch_dir/nvram.bin";
+-    $sections{ATTR_TMP}{out}    = "$scratch_dir/attr_tmp.bin.ecc";
+-    $sections{ATTR_PERM}{out}   = "$scratch_dir/attr_perm.bin.ecc";
++    if (checkForPnorPartition("HB_VOLATILE", $parsed_pnor_layout))
++    {
++        $sections{HB_VOLATILE}{out} = "$scratch_dir/hb_volatile.bin";
++    }
++    if (checkForPnorPartition("NVRAM", $parsed_pnor_layout))
++    {
++        $sections{NVRAM}{out}       = "$scratch_dir/nvram.bin";
++    }
++    if (checkForPnorPartition("ATTR_TMP", $parsed_pnor_layout))
++    {
++        $sections{ATTR_TMP}{out}    = "$scratch_dir/attr_tmp.bin.ecc";
++    }
++    if (checkForPnorPartition("ATTR_PERM", $parsed_pnor_layout))
++    {
++        $sections{ATTR_PERM}{out}   = "$scratch_dir/attr_perm.bin.ecc";
++    }
+     if (checkForPnorPartition("FIRDATA", $parsed_pnor_layout))
+     {
+         $sections{FIRDATA}{out}     = "$scratch_dir/firdata.bin.ecc";
+@@ -478,15 +502,18 @@ sub processConvergedSections {
+     }
+ 
+     # SMC COPY SAME ideas for hdat
+-    if(-e $hdat_binary_filename)
++    if (checkForPnorPartition("HDAT", $parsed_pnor_layout))
+     {
+-        $sections{HDAT}{in}    = "$hdat_binary_filename";
+-    }
+-    else
+-    {
+-        print "WARNING: HDAT partition is not found, including blank binary instead\n";
++        if(-e $hdat_binary_filename)
++        {
++            $sections{HDAT}{in}    = "$hdat_binary_filename";
++        }
++        else
++        {
++            print "WARNING: HDAT partition is not found, including blank binary instead\n";
++        }
++        $sections{HDAT}{out}       = "$scratch_dir/hdat.bin.ecc";
+     }
+-    $sections{HDAT}{out}       = "$scratch_dir/hdat.bin.ecc";
+ 
+     # Populate OCMBFW partition if it exists in the layout
+     if(checkForPnorPartition("OCMBFW", $parsed_pnor_layout))
+@@ -550,15 +577,18 @@ sub processConvergedSections {
+     }
+ 
+     # Populate DEVTREE partition if it exists in the layout
+-    if(-e $devtree_binary_filename)
++    if (checkForPnorPartition("DEVTREE", $parsed_pnor_layout))
+     {
+-        $sections{DEVTREE}{in}    = "$devtree_binary_filename";
+-    }
+-    else
+-    {
+-        print "WARNING: DEVTREE binary not found, generating blank binary (w/ valid header) instead\n";
++        if(-e $devtree_binary_filename)
++        {
++            $sections{DEVTREE}{in}    = "$devtree_binary_filename";
++        }
++        else
++        {
++            print "WARNING: DEVTREE binary not found, generating blank binary (w/ valid header) instead\n";
++        }
++        $sections{DEVTREE}{out}       = "$scratch_dir/DEVTREE.bin";
+     }
+-    $sections{DEVTREE}{out}       = "$scratch_dir/DEVTREE.bin";
+ 
+     # Build up the system bin files specification
+     my $system_bin_files;
+-- 
+2.43.7
+
